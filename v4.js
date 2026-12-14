@@ -19,7 +19,27 @@ export function createV4({db,$,getCards,load,form,money,esc,uid}){
  const valueOf=(form,name)=>form.elements.namedItem(name)?.value?.trim()||'';
  const options=(arr,selected='')=>arr.map(x=>`<option value="${esc(x.id)}" ${String(x.id)===String(selected)?'selected':''}>${esc(x.label)}</option>`).join('');
  const cardOptions=()=>options([{id:'',label:'Scegli una carta…'},...getCards().map(c=>({id:c.id,label:`${c.name} • ${c.set_name} • ${c.card_number} • ${c.quantity} pz`}))]);
- function marketLink(c){const term=[c.name,c.card_number,c.set_name,c.variant,c.edition].filter(Boolean).join(' ');return 'https://www.cardmarket.com/it/Pokemon/Products/Search?searchString='+encodeURIComponent(term)}
+ // Cardmarket query: card name + short set identifier + card number (before "/").
+ function marketSetCode(setName){
+  const set=String(setName||'').trim();
+  const normalized=set.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const known={
+   'set base':'bs','base set':'bs','base':'bs',
+   'base set 2':'bs2','set base 2':'bs2',
+   'jungle':'ju','fossil':'fo','team rocket':'tr',
+   'neo genesis':'ng','neo discovery':'nd','neo revelation':'nr','neo destiny':'n4',
+   'expedition':'exp','expedition base set':'exp','aquapolis':'aq','skyridge':'sk',
+   'ex specie delta':'ds','ex delta species':'ds'
+  };
+  if(known[normalized])return known[normalized];
+  // Avoid guessing set codes for unknown expansions: retain the original set name.
+  return set;
+ }
+ function marketLink(c){
+  const number=String(c.card_number||'').trim().split('/')[0].trim();
+  const term=[c.name,marketSetCode(c.set_name),number].filter(Boolean).join(' ');
+  return 'https://www.cardmarket.com/it/Pokemon/Products/Search?searchString='+encodeURIComponent(term);
+ }
  function listingDraft(c){
   const condition={Mint:'nuovo/come nuovo','Near Mint':'ottime condizioni','Slightly Played':'buone condizioni','Moderately Played':'segni di utilizzo','Played':'condizioni vissute','Poor':'condizioni molto usurate'}[c.condition]||c.condition;
   const title=[c.name,c.set_name,c.card_number,c.variant,c.edition].filter(Boolean).join(' · ').slice(0,100);
