@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ciemmeci-card.pages.dev/sitemap.xml

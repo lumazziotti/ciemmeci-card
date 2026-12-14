@@ -1,3 +1,24 @@
+export function marketSetCode(setName){
+  const set=String(setName||'').trim();
+  const normalized=set.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const known={
+   'set base':'bs','base set':'bs','base':'bs',
+   'base set 2':'bs2','set base 2':'bs2',
+   'jungle':'ju','fossil':'fo','team rocket':'tr',
+   'neo genesis':'ng','neo discovery':'nd','neo revelation':'nr','neo destiny':'n4',
+   'expedition':'exp','expedition base set':'exp','aquapolis':'aq','skyridge':'sk',
+   'ex specie delta':'ds','ex delta species':'ds'
+  };
+  if(known[normalized])return known[normalized];
+  // Avoid guessing set codes for unknown expansions: retain the original set name.
+  return set;
+ }
+export function marketLink(c){
+  const number=String(c.card_number||'').trim().split('/')[0].trim();
+  const term=[c.name,marketSetCode(c.set_name),number].filter(Boolean).join(' ');
+  return 'https://www.cardmarket.com/it/Pokemon/Products/Search?searchString='+encodeURIComponent(term);
+ }
+
 // Ciemmeci Card 4.0: private, owner-only management extensions.
 export function filterV4(c,$){
  const value=id=>$(id)?.value?.trim()||'';
@@ -20,26 +41,6 @@ export function createV4({db,$,getCards,load,form,money,esc,uid}){
  const options=(arr,selected='')=>arr.map(x=>`<option value="${esc(x.id)}" ${String(x.id)===String(selected)?'selected':''}>${esc(x.label)}</option>`).join('');
  const cardOptions=()=>options([{id:'',label:'Scegli una carta…'},...getCards().map(c=>({id:c.id,label:`${c.name} • ${c.set_name} • ${c.card_number} • ${c.quantity} pz`}))]);
  // Cardmarket query: card name + short set identifier + card number (before "/").
- function marketSetCode(setName){
-  const set=String(setName||'').trim();
-  const normalized=set.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-  const known={
-   'set base':'bs','base set':'bs','base':'bs',
-   'base set 2':'bs2','set base 2':'bs2',
-   'jungle':'ju','fossil':'fo','team rocket':'tr',
-   'neo genesis':'ng','neo discovery':'nd','neo revelation':'nr','neo destiny':'n4',
-   'expedition':'exp','expedition base set':'exp','aquapolis':'aq','skyridge':'sk',
-   'ex specie delta':'ds','ex delta species':'ds'
-  };
-  if(known[normalized])return known[normalized];
-  // Avoid guessing set codes for unknown expansions: retain the original set name.
-  return set;
- }
- function marketLink(c){
-  const number=String(c.card_number||'').trim().split('/')[0].trim();
-  const term=[c.name,marketSetCode(c.set_name),number].filter(Boolean).join(' ');
-  return 'https://www.cardmarket.com/it/Pokemon/Products/Search?searchString='+encodeURIComponent(term);
- }
  function listingDraft(c){
   const condition={Mint:'nuovo/come nuovo','Near Mint':'ottime condizioni','Slightly Played':'buone condizioni','Moderately Played':'segni di utilizzo','Played':'condizioni vissute','Poor':'condizioni molto usurate'}[c.condition]||c.condition;
   const title=[c.name,c.set_name,c.card_number,c.variant,c.edition].filter(Boolean).join(' · ').slice(0,100);
@@ -69,8 +70,13 @@ export function createV4({db,$,getCards,load,form,money,esc,uid}){
   const totalFees=data.sales.reduce((s,x)=>s+Number(x.fees),0)+data.trades.reduce((s,x)=>s+Number(x.fees),0);
   const known=data.sales.filter(x=>x.unit_cost!==null);
   const margin=known.reduce((s,x)=>s+Number(x.quantity)*(Number(x.unit_price)-Number(x.unit_cost))-Number(x.fees),0);
-  panel.innerHTML=`<div class="v4-top"><h3>Dashboard Ciemmeci 4.0</h3><span>Privata · solo amministratore</span></div>
+  const now=new Date();const recentMonths=Array.from({length:6},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-5+i,1);const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');return {key,label:d.toLocaleDateString('it-IT',{month:'short'}),amount:data.sales.filter(x=>String(x.sold_at||'').startsWith(key)).reduce((v,x)=>v+Number(x.quantity)*Number(x.unit_price),0)}});
+  const maxMonth=Math.max(...recentMonths.map(x=>x.amount),1);
+  const monthlyBars=recentMonths.map(x=>`<div class="v5-month"><div style="height:${Math.max(4,Math.round(100*x.amount/maxMonth))}%" title="${esc(x.label)}: ${money(x.amount)}"></div><span>${esc(x.label)}</span></div>`).join('');
+  const inStock=cardList.filter(c=>Number(c.quantity)>0),stockRetail=inStock.reduce((v,c)=>v+Number(c.quantity)*Number(c.price),0),stockCopies=inStock.reduce((v,c)=>v+Number(c.quantity),0);
+  panel.innerHTML=`<div class="v4-top"><h3>Dashboard Ciemmeci 5.0</h3><span>Privata · solo amministratore</span></div>
    <div class="v4-kpis"><div><small>Incassi vendite</small><strong>${money(grossSales)}</strong></div><div><small>Conguagli incassati</small><strong>${money(cashIn)}</strong></div><div><small>Conguagli pagati</small><strong>${money(cashOut)}</strong></div><div><small>Flusso netto registrato*</small><strong>${money(grossSales+cashIn-cashOut-totalFees)}</strong></div><div><small>Costo noto magazzino</small><strong>${money(stockCost)}</strong></div><div><small>Margine vendite con costo noto</small><strong>${money(margin)}</strong></div></div>
+   <div class="v5-extra-kpis"><div><small>Copie in magazzino</small><strong>${stockCopies}</strong></div><div><small>Valore richiesto in catalogo</small><strong>${money(stockRetail)}</strong></div><div><small>Vendite registrate</small><strong>${data.sales.length}</strong></div><div><small>Permute registrate</small><strong>${data.trades.length}</strong></div></div><h4>Incassi vendite · ultimi sei mesi</h4><div class="v5-month-chart" aria-label="Grafico incassi mensili">${monthlyBars}</div>
    <p class="v4-note">* Flusso prima di costo degli acquisti non registrati qui e altre spese esterne. Non è utile netto né saldo bancario. ${missingCost.length} schede con costo sconosciuto. Le permute non sono trattate come ricavi monetari.</p>
    <div class="v4-actions"><button type="button" id="v4Export">Esporta movimenti CSV</button><button type="button" id="v4Refresh">Aggiorna dashboard</button></div>
    <h3>Registra scambio avanzato</h3><p>Le carte ricevute già in catalogo vengono caricate automaticamente. Le nuove vengono messe in coda per la catalogazione.</p>
@@ -98,7 +104,7 @@ export function createV4({db,$,getCards,load,form,money,esc,uid}){
   btn.disabled=true;const r=await db.rpc('cmc_trade_v4',{p_out:out.id,p_qty:qty,p_in:into?.id||null,p_in_name:name,p_in_set:set,p_in_number:number,p_in_qty:inq,p_in_value:v,p_cash_in:ci,p_cash_out:co,p_fees:fees,p_notes:valueOf(f,'notes')});
   btn.disabled=false;if(r.error){notify('Scambio non registrato: '+r.error.message);return}notify('Scambio registrato: inventario aggiornato e ricevuta conservata.');await load();
  }
- function renderReceipts(){const h=$('v4Receipts');if(!h)return;const pending=receipts.filter(r=>!r.card_id);
+ function renderReceipts(){const h=$('v4Receipts');if(!h)return;const activeTradeIds=new Set(data.trades.map(x=>x.id));const pending=receipts.filter(r=>!r.card_id&&activeTradeIds.has(r.trade_id));
   h.innerHTML=pending.length?pending.map(r=>`<div class="v4-item"><span>${esc(r.card_name)} · ${esc(r.set_name||'Set non indicato')} · ${esc(r.card_number||'')} · ${r.quantity} pz · valore ${money(r.estimated_value)}</span><button type="button" data-catalog="${esc(r.id)}">Precompila scheda</button><button type="button" data-linked="${esc(r.id)}">Collega a carta esistente</button></div>`).join(''):'<p>Nessuna carta ricevuta in attesa di catalogazione.</p>';
   h.querySelectorAll('[data-catalog]').forEach(b=>b.onclick=()=>{const r=receipts.find(x=>x.id===b.dataset.catalog);form({name:r.card_name,set_name:r.set_name,card_number:r.card_number,price:r.estimated_value/Math.max(1,r.quantity),quantity:r.quantity,status:'Disponibile',visible:false});$('editor').scrollIntoView({behavior:'smooth'});notify('Completa le informazioni e salva. Ricorda di associare la ricevuta alla carta dopo il salvataggio, usando «Collega a carta esistente».')});
   h.querySelectorAll('[data-linked]').forEach(b=>b.onclick=async()=>{const r=receipts.find(x=>x.id===b.dataset.linked);const id=prompt('Inserisci l’ID della scheda carta appena creata per collegarla alla ricevuta. La quantità NON sarà incrementata:', '');if(!id)return;const c=cardById(id.trim());if(!c)return alert('ID non trovato nel catalogo.');if(!confirm(`Collegare la ricevuta di ${r.quantity} × ${r.card_name} a ${c.name}? Nessun aggiornamento quantità.`))return;const x=await db.from('cmc_trade_receipts').update({card_id:c.id}).eq('id',r.id).is('card_id',null);if(x.error)alert(x.error.message);else await refresh(data)});
