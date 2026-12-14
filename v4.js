@@ -30,7 +30,7 @@ export function filterV4(c,$){
   &&(!value('gradingFilter')||(value('gradingFilter')==='graded'?!!c.graded:!c.graded));
 }
 export function createV4({db,$,getCards,load,form,money,esc,uid}){
- const panel=$('v4Panel');let data={costs:{},sales:[],trades:[]},receipts=[],market=[],listings=[];
+ const panel=$('v4Panel');let data={costs:{},sales:[],trades:[]},receipts=[],listings=[];
  const notify=(s)=>{$('msg').textContent=s};
  const numeric=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:NaN};
  const costFor=id=>data.costs[id];
@@ -60,8 +60,8 @@ export function createV4({db,$,getCards,load,form,money,esc,uid}){
   if(r.error){return {rows:[],error:r.error.message}}return {rows:r.data||[],error:null};
  }
  async function refresh(next){if($('manage').hidden)return;data=next;
-  const [rec,mar,lst]=await Promise.all([queryOptional('cmc_trade_receipts'),queryOptional('cmc_market_refs','updated_at'),queryOptional('cmc_vinted_listings','updated_at')]);
-  receipts=rec.rows;market=mar.rows;listings=lst.rows;
+  const [rec,lst]=await Promise.all([queryOptional('cmc_trade_receipts'),queryOptional('cmc_vinted_listings','updated_at')]);
+  receipts=rec.rows;listings=lst.rows;
   const cardList=getCards();const validCost=cardList.filter(c=>Number(c.quantity)>0&&costFor(c.id)!==undefined);
   const stockCost=validCost.reduce((s,c)=>s+Number(c.quantity)*Number(costFor(c.id)),0);
   const missingCost=cardList.filter(c=>Number(c.quantity)>0&&costFor(c.id)===undefined);
@@ -87,13 +87,12 @@ export function createV4({db,$,getCards,load,form,money,esc,uid}){
    <label>Denaro ricevuto (€)<input name="cash_in" type="number" min="0" step="0.01" value="0" required></label><label>Denaro pagato (€)<input name="cash_out" type="number" min="0" step="0.01" value="0" required></label><label>Spese (€)<input name="fees" type="number" min="0" step="0.01" value="0" required></label><label>Note<input name="notes" maxlength="500" placeholder="Condizioni, accordi…"></label>
    <button class="primary" type="submit">Registra scambio con inventario</button></form><p id="v4TradeMsg" role="status"></p>
    <h3>Carte ricevute da catalogare</h3><div id="v4Receipts"></div>${rec.error?`<p class="v4-note">Configurazione richiesta: esegui 05-upgrade-v4.sql (${esc(rec.error)})</p>`:''}
-   <h3>Prezzi di riferimento Cardmarket</h3><p>Ricerca esterna e prezzo di riferimento <b>inserito manualmente</b>; nessuno scraping o prezzo live automatico.</p><div id="v4Market"></div>${mar.error?`<p class="v4-note">Configurazione richiesta: esegui 05-upgrade-v4.sql (${esc(mar.error)})</p>`:''}
    <h3>Annunci Vinted</h3><p>Bozze pronte da copiare, fotografie originali e link all'annuncio. La pubblicazione avviene manualmente su Vinted.</p><div id="v4Vinted"></div>${lst.error?`<p class="v4-note">Configurazione richiesta: esegui 05-upgrade-v4.sql (${esc(lst.error)})</p>`:''}`;
   $('v4Export').onclick=exportDetailed;
   $('v4Refresh').onclick=()=>refresh(data);
   $('v4Trade').onsubmit=trade;
   $('v4Trade').elements.in_id.onchange=e=>{const c=cardById(e.target.value);if(c){for(const [k,v] of [['in_name',c.name],['in_set',c.set_name],['in_number',c.card_number]])$('v4Trade').elements[k].value=v||''}};
-  renderReceipts();renderMarket();renderVinted();
+  renderReceipts();renderVinted();
  }
  async function trade(e){e.preventDefault();const f=e.currentTarget,btn=f.querySelector('[type=submit]');const out=cardById(valueOf(f,'out')),into=cardById(valueOf(f,'in_id'));
   const qty=numeric(valueOf(f,'qty')),inq=numeric(valueOf(f,'in_qty'));
@@ -108,10 +107,6 @@ export function createV4({db,$,getCards,load,form,money,esc,uid}){
   h.innerHTML=pending.length?pending.map(r=>`<div class="v4-item"><span>${esc(r.card_name)} · ${esc(r.set_name||'Set non indicato')} · ${esc(r.card_number||'')} · ${r.quantity} pz · valore ${money(r.estimated_value)}</span><button type="button" data-catalog="${esc(r.id)}">Precompila scheda</button><button type="button" data-linked="${esc(r.id)}">Collega a carta esistente</button></div>`).join(''):'<p>Nessuna carta ricevuta in attesa di catalogazione.</p>';
   h.querySelectorAll('[data-catalog]').forEach(b=>b.onclick=()=>{const r=receipts.find(x=>x.id===b.dataset.catalog);form({name:r.card_name,set_name:r.set_name,card_number:r.card_number,price:r.estimated_value/Math.max(1,r.quantity),quantity:r.quantity,status:'Disponibile',visible:false});$('editor').scrollIntoView({behavior:'smooth'});notify('Completa le informazioni e salva. Ricorda di associare la ricevuta alla carta dopo il salvataggio, usando «Collega a carta esistente».')});
   h.querySelectorAll('[data-linked]').forEach(b=>b.onclick=async()=>{const r=receipts.find(x=>x.id===b.dataset.linked);const id=prompt('Inserisci l’ID della scheda carta appena creata per collegarla alla ricevuta. La quantità NON sarà incrementata:', '');if(!id)return;const c=cardById(id.trim());if(!c)return alert('ID non trovato nel catalogo.');if(!confirm(`Collegare la ricevuta di ${r.quantity} × ${r.card_name} a ${c.name}? Nessun aggiornamento quantità.`))return;const x=await db.from('cmc_trade_receipts').update({card_id:c.id}).eq('id',r.id).is('card_id',null);if(x.error)alert(x.error.message);else await refresh(data)});
- }
- function renderMarket(){const h=$('v4Market');if(!h)return;
-  h.innerHTML=`<div class="v4-list">${getCards().map(c=>{const ref=market.find(m=>m.card_id===c.id);return `<div class="v4-item"><span>${esc(c.name)} · ${esc(c.language)} · ${esc(c.condition)} · <b>${money(c.price)}</b>${ref?` · Rif. manuale: ${money(ref.reference_price)}`:''}</span><div><a href="${esc(marketLink(c))}" target="_blank" rel="noopener noreferrer">Cerca su Cardmarket</a> <button type="button" data-market="${esc(c.id)}">Registra riferimento</button></div></div>`}).join('')}</div>`;
-  h.querySelectorAll('[data-market]').forEach(b=>b.onclick=async()=>{const c=cardById(b.dataset.market),current=market.find(m=>m.card_id===c.id),v=prompt('Prezzo di riferimento verificato manualmente su Cardmarket (€):',current?.reference_price??'');if(v===null)return;const n=numeric(v);if(!Number.isFinite(n)||n<0)return alert('Prezzo non valido');const r=await db.from('cmc_market_refs').upsert({card_id:c.id,reference_price:n},{onConflict:'card_id'});if(r.error)alert(r.error.message);else await refresh(data)});
  }
  function renderVinted(){const h=$('v4Vinted');if(!h)return;
   h.innerHTML=`<div class="v4-list">${getCards().filter(c=>c.quantity>0&&c.status!=='In arrivo').map(c=>{const l=listings.find(x=>x.card_id===c.id);return `<div class="v4-item"><span>${esc(c.name)} · ${money(c.price)} · ${l?esc(l.status):'Da preparare'}</span><div><button type="button" data-draft="${esc(c.id)}">Prepara annuncio</button><button type="button" data-listing="${esc(c.id)}">Registra link</button>${l?.url?` <a href="${esc(l.url)}" rel="noopener noreferrer" target="_blank">Apri annuncio</a>`:''}</div></div>`}).join('')}</div><dialog id="v4Draft"><button type="button" id="v4DraftClose">Chiudi</button><h3>Bozza annuncio Vinted</h3><label>Titolo<input id="v4Title" readonly></label><label>Descrizione<textarea id="v4Desc" rows="12" readonly></textarea></label><div id="v4Photos"></div><button type="button" id="v4Copy">Copia titolo e descrizione</button><button type="button" id="v4Download">Scarica testo</button></dialog>`;
