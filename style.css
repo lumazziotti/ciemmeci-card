@@ -85,3 +85,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 .v5-extra-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}.v5-extra-kpis>div{border:1px solid #31445a;padding:15px;border-radius:12px;background:#102b43}.v5-extra-kpis strong{display:block;color:#dbbb72;font-size:19px}.v5-extra-kpis small{color:#a9b5c5}.v5-month-chart{height:170px;display:grid;grid-template-columns:repeat(6,1fr);gap:10px;align-items:end;border-bottom:1px solid #31445a;padding:15px 3px}.v5-month{height:135px;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px}.v5-month>div{width:min(42px,75%);background:linear-gradient(180deg,#dbbb72,#7e6a46);border-radius:7px 7px 0 0}.v5-month span{font-size:11px;color:#a9b5c5}
+
+/* Ciemmeci 5.1 — Multiple trade editor */
+.cmc-multi-trade{margin:1.2rem 0;padding:1rem;border:1px solid rgba(202,167,92,.28);border-radius:16px;background:rgba(13,28,47,.65)}
+.cmc-multi-trade h3,.cmc-multi-trade h4{margin:.5rem 0}
+.cmc-multi-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 10px;flex-wrap:wrap}
+.cmc-multi-rows{display:grid;gap:10px}
+.cmc-multi-row{display:grid;grid-template-columns:minmax(170px,2fr) minmax(85px,.65fr) minmax(145px,1fr) minmax(125px,.95fr) minmax(100px,.8fr) minmax(130px,.9fr) auto;gap:9px;align-items:end;padding:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.10);border-radius:11px}
+.cmc-multi-row[data-side="out"]{grid-template-columns:minmax(220px,2fr) minmax(100px,.5fr) auto}
+.cmc-multi-row label,.cmc-multi-money label{display:grid;gap:5px;font-size:.81rem;min-width:0}
+.cmc-multi-row input,.cmc-multi-row select,.cmc-multi-money input{width:100%;min-width:0}
+.cmc-multi-row [hidden]{display:none!important}
+.cmc-multi-remove{white-space:nowrap;align-self:end}
+.cmc-multi-money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.cmc-multi-summary{font-size:.92rem;color:#dec58f;margin:12px 0}
+@media(max-width:1050px){.cmc-multi-row,.cmc-multi-row[data-side="out"]{grid-template-columns:repeat(2,minmax(0,1fr))}.cmc-multi-row>label:first-child{grid-column:1/-1}}
+@media(max-width:600px){.cmc-multi-money{grid-template-columns:1fr}.cmc-multi-row{padding:9px;gap:8px}.cmc-multi-remove{grid-column:1/-1}}

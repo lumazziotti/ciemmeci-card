@@ -45,9 +45,10 @@ export function initV5({db,$,getCards,openDetail,esc,money,load}){
  // Render owner history. Cancelling updates stock and marks the record. Archiving only hides it.
  let busy=false;
  async function renderOperations(){const host=$('v5Operations');if(!host||$('manage').hidden)return;
-  const [sr,tr]=await Promise.all([db.from('cmc_sales').select('*').order('sold_at',{ascending:false}).limit(150),db.from('cmc_trades').select('*').order('created_at',{ascending:false}).limit(150)]);
+  const [sr,tr,mr]=await Promise.all([db.from('cmc_sales').select('*').order('sold_at',{ascending:false}).limit(150),db.from('cmc_trades').select('*').order('created_at',{ascending:false}).limit(150),db.from('cmc_trade_outgoings').select('trade_id,card_name,quantity').limit(2000)]);
   if(sr.error||tr.error){host.textContent='Operazioni non disponibili: '+(sr.error?.message||tr.error?.message);return}
-  const all=[...(sr.data||[]).map(x=>({...x,kind:'sale',date:x.sold_at,desc:`Vendita · ${x.quantity} × ${x.card_name} · ${money(Number(x.quantity)*Number(x.unit_price))}`})),...(tr.data||[]).map(x=>({...x,kind:'trade',date:x.created_at,desc:`Scambio · ${x.quantity_out} × ${x.card_name_out} · ricevute: ${x.cards_in}`}))].filter(x=>!x.archived_at).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const outMap=new Map();for(const line of mr.data||[]){const group=outMap.get(line.trade_id)||[];group.push(`${line.quantity} × ${line.card_name}`);outMap.set(line.trade_id,group)}
+  const all=[...(sr.data||[]).map(x=>({...x,kind:'sale',date:x.sold_at,desc:`Vendita · ${x.quantity} × ${x.card_name} · ${money(Number(x.quantity)*Number(x.unit_price))}`})),...(tr.data||[]).map(x=>({...x,kind:'trade',date:x.created_at,desc:`Scambio · cedute: ${outMap.get(x.id)?.join('; ')||`${x.quantity_out} × ${x.card_name_out}`} · ricevute: ${x.cards_in}`}))].filter(x=>!x.archived_at).sort((a,b)=>new Date(b.date)-new Date(a.date));
   host.replaceChildren();if(!all.length){host.textContent='Nessuna operazione da mostrare.';return}
   const status=document.createElement('p');status.className='v5-admin-status';status.setAttribute('role','status');host.append(status);
   for(const op of all){const row=document.createElement('div');row.className='v5-op-row'+(op.cancelled_at?' v5-cancelled':'');const main=document.createElement('div');
@@ -56,7 +57,7 @@ export function initV5({db,$,getCards,openDetail,esc,money,load}){
    b.onclick=async()=>{if(busy)return;const archive=!!op.cancelled_at;
     const question=archive?'Nascondere questa operazione già annullata dallo storico? Rimarrà registrata nel database.':'Annullare questa operazione? Il database tenterà il ripristino atomico del magazzino; se le carte ricevute non sono più disponibili, l’annullamento sarà bloccato.';
     if(!confirm(question))return;let reason='';if(!archive){reason=prompt('Motivo dell’annullamento (facoltativo):','')??'';if(reason.length>500)return alert('Massimo 500 caratteri')}
-    busy=true;b.disabled=true;const query=archive?db.rpc('cmc_v5_archive',{p_kind:op.kind,p_id:op.id}):db.rpc('cmc_v5_cancel',{p_kind:op.kind,p_id:op.id,p_reason:reason});
+    busy=true;b.disabled=true;const query=archive?db.rpc('cmc_v5_archive',{p_kind:op.kind,p_id:op.id}):db.rpc('cmc_v6_cancel',{p_kind:op.kind,p_id:op.id,p_reason:reason});
     const result=await query;busy=false;if(result.error){status.textContent='Operazione non eseguita: '+result.error.message;alert(result.error.message);b.disabled=false;return}
     await load();await renderOperations();};actions.append(b);row.append(main,actions);host.append(row);
   }

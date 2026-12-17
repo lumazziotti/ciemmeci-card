@@ -1,23 +1,9 @@
-export function marketSetCode(setName){
-  const set=String(setName||'').trim();
-  const normalized=set.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-  const known={
-   'set base':'bs','base set':'bs','base':'bs',
-   'base set 2':'bs2','set base 2':'bs2',
-   'jungle':'ju','fossil':'fo','team rocket':'tr',
-   'neo genesis':'ng','neo discovery':'nd','neo revelation':'nr','neo destiny':'n4',
-   'expedition':'exp','expedition base set':'exp','aquapolis':'aq','skyridge':'sk',
-   'ex specie delta':'ds','ex delta species':'ds'
-  };
-  if(known[normalized])return known[normalized];
-  // Avoid guessing set codes for unknown expansions: retain the original set name.
-  return set;
- }
+import {attachMultiTrade} from './v6.js';
+// Cardmarket: exact text in the Nome and Codice fields, without set-code guesses.
 export function marketLink(c){
-  const number=String(c.card_number||'').trim().split('/')[0].trim();
-  const term=[c.name,marketSetCode(c.set_name),number].filter(Boolean).join(' ');
+  const term=[String(c.name||'').trim(),String(c.card_number||'').trim()].filter(Boolean).join(' ');
   return 'https://www.cardmarket.com/it/Pokemon/Products/Search?searchString='+encodeURIComponent(term);
- }
+}
 
 // Ciemmeci Card 4.0: private, owner-only management extensions.
 export function filterV4(c,$){
@@ -40,7 +26,7 @@ export function createV4({db,$,getCards,load,form,money,esc,uid}){
  const valueOf=(form,name)=>form.elements.namedItem(name)?.value?.trim()||'';
  const options=(arr,selected='')=>arr.map(x=>`<option value="${esc(x.id)}" ${String(x.id)===String(selected)?'selected':''}>${esc(x.label)}</option>`).join('');
  const cardOptions=()=>options([{id:'',label:'Scegli una carta…'},...getCards().map(c=>({id:c.id,label:`${c.name} • ${c.set_name} • ${c.card_number} • ${c.quantity} pz`}))]);
- // Cardmarket query: card name + short set identifier + card number (before "/").
+ // Cardmarket query: exactly card name + code.
  function listingDraft(c){
   const condition={Mint:'nuovo/come nuovo','Near Mint':'ottime condizioni','Slightly Played':'buone condizioni','Moderately Played':'segni di utilizzo','Played':'condizioni vissute','Poor':'condizioni molto usurate'}[c.condition]||c.condition;
   const title=[c.name,c.set_name,c.card_number,c.variant,c.edition].filter(Boolean).join(' · ').slice(0,100);
@@ -93,6 +79,7 @@ export function createV4({db,$,getCards,load,form,money,esc,uid}){
   $('v4Trade').onsubmit=trade;
   $('v4Trade').elements.in_id.onchange=e=>{const c=cardById(e.target.value);if(c){for(const [k,v] of [['in_name',c.name],['in_set',c.set_name],['in_number',c.card_number]])$('v4Trade').elements[k].value=v||''}};
   renderReceipts();renderVinted();
+  attachMultiTrade({db,$,getCards,load,money,esc,host:$('v4Trade')});
  }
  async function trade(e){e.preventDefault();const f=e.currentTarget,btn=f.querySelector('[type=submit]');const out=cardById(valueOf(f,'out')),into=cardById(valueOf(f,'in_id'));
   const qty=numeric(valueOf(f,'qty')),inq=numeric(valueOf(f,'in_qty'));
