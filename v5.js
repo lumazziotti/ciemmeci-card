@@ -24,7 +24,7 @@ export function initV5({db,$,getCards,openDetail,esc,money,load}){
   host.replaceChildren();if(!related.length){dialog.querySelector('.v5-related').hidden=true;return;}
   for(const item of related){const b=document.createElement('button');b.className='v5-mini';b.type='button';
    if(item.images?.[0]){const img=document.createElement('img');img.src=db.storage.from('card-images').getPublicUrl(item.images[0]).data.publicUrl;img.alt=item.name;b.append(img)}
-   const name=document.createElement('div');name.textContent=item.name;const price=document.createElement('span');price.textContent=money(item.price);b.append(name,price);b.onclick=()=>openDetail(item.id);host.append(b);
+   const name=document.createElement('div');name.textContent=item.name;const price=document.createElement('span');price.textContent=item.status==='Non in vendita'?'Collezione personale':money(item.price);b.append(name,price);b.onclick=()=>openDetail(item.id);host.append(b);
   }
  }
  new MutationObserver(enhanceDetail).observe($('detail'),{childList:true,subtree:false});enhanceDetail();
