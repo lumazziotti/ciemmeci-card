@@ -31,7 +31,7 @@ export function initV5({db,$,getCards,openDetail,esc,money,load}){
  // Share links have a card URL that the existing app.js already resolves.
  const originalTitle=document.title;
  new MutationObserver(()=>{const id=$('detail')?.dataset.card;const c=getCards().find(x=>x.id===id);if(!c)return;document.title=c.name+' · '+(c.set_name||'Pokémon')+' | Ciemmeci Card';
-  let desc=document.querySelector('meta[name="description"]');if(desc)desc.content=`${c.name} ${c.card_number||''} · ${c.set_name||''} · ${c.condition||''}. Fotografie e condizioni reali su Ciemmeci Card.`;
+  let desc=document.querySelector('meta[name="description"]');if(desc)desc.content=`${c.name} ${c.card_number||''} · ${c.set_name||''} · ${c.cardmarket_condition||'Non valutata'}. Fotografie e condizioni reali su Ciemmeci Card.`;
  }).observe($('detail'),{attributes:true,attributeFilter:['data-card']});
  // Dynamic active-filter chips, with remove-by-click.
  const filterFields=['collectionMode','eraFilter','setFilter','langFilter','condFilter','varFilter','editionFilter','statusFilter','numberFilter','yearMin','yearMax','gradingFilter','min','max'];

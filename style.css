@@ -260,3 +260,11 @@ footer b { color:#e4c47d;letter-spacing:.12em }
 #personalBtn{color:#d9b76a}
 .cmc-demo-label{font-weight:700;letter-spacing:.02em;color:#e3c476}
 @media (max-width:680px){.cmc-personal-entry{flex-direction:column;align-items:stretch;padding:18px}.cmc-personal-entry button{white-space:normal}#personalBtn{font-size:.85rem}}
+
+/* Valutazione separata Cardmarket: non modifica il grado proprietario. */
+.cmc-grade-line {font-size:.82rem;opacity:.82;margin:.3rem 0;letter-spacing:.01em}
+#cmCondFilter {min-width:145px}
+#editor label:has(select[name="cardmarket_condition"]) {border-left:3px solid #c8a562;padding-left:.6rem}
+
+/* Classificazione unica Cardmarket */
+#cmCondFilter{min-width:160px}

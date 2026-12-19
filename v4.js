@@ -28,9 +28,9 @@ export function createV4({db,$,getCards,load,form,money,esc,uid}){
  const cardOptions=()=>options([{id:'',label:'Scegli una carta…'},...getCards().map(c=>({id:c.id,label:`${c.name} • ${c.set_name} • ${c.card_number} • ${c.quantity} pz`}))]);
  // Cardmarket query: exactly card name + code.
  function listingDraft(c){
-  const condition={Mint:'nuovo/come nuovo','Near Mint':'ottime condizioni','Slightly Played':'buone condizioni','Moderately Played':'segni di utilizzo','Played':'condizioni vissute','Poor':'condizioni molto usurate'}[c.condition]||c.condition;
+  const condition=window.cmcConditionLabel?window.cmcConditionLabel(c):(c.cardmarket_condition||'Da valutare');
   const title=[c.name,c.set_name,c.card_number,c.variant,c.edition].filter(Boolean).join(' · ').slice(0,100);
-  const text=`Carta Pokémon originale: ${c.name}\nEspansione: ${c.set_name||'—'}\nNumero: ${c.card_number||'—'}\nLingua: ${c.language||'—'}\nCondizione dichiarata: ${c.condition||'—'} (${condition})\nVariante: ${c.variant||'Normale'}\n${c.edition?'Edizione: '+c.edition+'\n':''}${c.graded?'Grading: '+(c.grading_company||'')+' '+(c.grade||'')+'\n':''}Prezzo richiesto: ${money(c.price)}\n${c.description?'Difetti e dettagli: '+c.description+'\n':''}Fotografie reali fronte e retro. Controlla attentamente le condizioni dalle immagini prima dell'acquisto.`;
+  const text=`Carta Pokémon originale: ${c.name}\nEspansione: ${c.set_name||'—'}\nNumero: ${c.card_number||'—'}\nLingua: ${c.language||'—'}\nCondizione dichiarata: ${condition}\nVariante: ${c.variant||'Normale'}\n${c.edition?'Edizione: '+c.edition+'\n':''}${c.graded?'Grading: '+(c.grading_company||'')+' '+(c.grade||'')+'\n':''}Prezzo richiesto: ${money(c.price)}\n${c.description?'Difetti e dettagli: '+c.description+'\n':''}Fotografie reali fronte e retro. Controlla attentamente le condizioni dalle immagini prima dell'acquisto.`;
   return {title,description:text};
  }
  function downloadText(filename,text){const blob=new Blob(['\ufeff'+text],{type:'text/plain;charset=utf-8'}),href=URL.createObjectURL(blob),a=make('a');a.href=href;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(href),3000)}
