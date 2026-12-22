@@ -4,12 +4,45 @@ const num=x=>Number(x)||0;
 const euro=x=>num(x).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
 const date=x=>x?new Date(x).toLocaleString('it-IT'):'—';
 const get=(form,name)=>String(new FormData(form).get(name)??'').trim();
-const defaultWidgets=['cards','stock','private','incoming','orders','sales','trades','profit'];
-const widgetLabels={cards:'Schede totali',stock:'Valore listino commerciale',private:'Collezione personale',incoming:'Carte in arrivo',orders:'Ordini aperti',sales:'Incassi vendite',trades:'Conguagli netti',profit:'Margine vendite noto',cost:'Costo noto giacenze'};
+const defaultWidgets=['cards','incoming','orders','sales','trades','profit'];
+const widgetLabels={cards:'Schede totali',incoming:'Carte in arrivo',orders:'Ordini aperti',sales:'Incassi vendite',trades:'Conguagli netti',profit:'Margine vendite noto'};
 const allowedStatuses=['nuovo','riservato','in_lavorazione','completato','annullato'];
 const publicTheme={accent_color:'#e0bd79',promo_text:'',hero_eyebrow:'CIEMMECI / COLLECTOR SERIES',footer_note:'Catalogo indipendente di carte da collezione',show_personal:true};
 
 // Aggiunge soltanto impostazioni visuali sicure (testo e variabile CSS), non HTML arbitrario.
+// Separazione contabile: ogni copia appartiene a un solo contenitore.
+// Il costo noto delle giacenze NON è la spesa storica totale.
+export function splitCollectorAssets(cards = [], costRows = [], valuationRows = [], products = []) {
+  const costBy = new Map((costRows || []).filter(r => r.card_id && r.unit_cost !== null && r.unit_cost !== undefined && Number.isFinite(Number(r.unit_cost))).map(r => [r.card_id, Math.max(0, Number(r.unit_cost))]));
+  const valuationBy = new Map((valuationRows || []).filter(r => r.card_id && r.unit_value !== null && r.unit_value !== undefined && Number.isFinite(Number(r.unit_value))).map(r => [r.card_id, Math.max(0, Number(r.unit_value))]));
+  const make = () => ({ value: 0, cost: 0, copies: 0, missingCost: 0 });
+  const result = { inventory: make(), private: make(), incoming: make() };
+  const quantity = x => Math.max(0, Math.trunc(Number(x) || 0));
+  const amount = x => Number.isFinite(Number(x)) ? Math.max(0, Number(x)) : 0;
+  const add = (bucket, qty, value, knownCost, hasCost) => {
+    if (!qty) return;
+    bucket.copies += qty;
+    bucket.value += qty * amount(value);
+    if (hasCost) bucket.cost += qty * amount(knownCost);
+    else bucket.missingCost += qty;
+  };
+  for (const card of cards || []) {
+    const group = card.status === 'Non in vendita' ? result.private : card.status === 'In arrivo' ? result.incoming : result.inventory;
+    add(group, quantity(card.quantity), valuationBy.has(card.id) ? valuationBy.get(card.id) : card.price, costBy.get(card.id), costBy.has(card.id));
+  }
+  for (const product of products || []) {
+    const hasCost = product.unit_cost !== null && product.unit_cost !== undefined && Number.isFinite(Number(product.unit_cost));
+    const hasEstimate = product.estimated_value !== null && product.estimated_value !== undefined && Number.isFinite(Number(product.estimated_value));
+    add(product.personal ? result.private : result.inventory, quantity(product.quantity), hasEstimate ? product.estimated_value : product.list_price, product.unit_cost, hasCost);
+  }
+  return result;
+}
+
+function renderFinanceSplit(split) {
+  const group=(kind,title,label,asset)=>`<section class="cmc62-finance-group cmc62-finance-${kind}"><h4>${title}</h4><div class="cmc62-finance-pair"><article><small>Valore ${label}</small><strong>${euro(asset.value)}</strong><p>Stima delle giacenze attuali, non incasso.</p></article><article><small>Spesa ${label} · costo noto</small><strong>${euro(asset.cost)}</strong><p>${asset.missingCost ? `${asset.missingCost} ${asset.missingCost === 1 ? 'copia senza costo registrato' : 'copie senza costo registrato'}: totale parziale.` : 'Costo noto delle copie possedute.'}</p></article></div></section>`;
+  return group('inventory','Inventario commerciale','inventario',split.inventory)+group('personal','Collezione privata','collezione privata',split.private);
+}
+
 export async function initPublic62({db}){
   const r=await db.from('cmc62_display_settings').select('*').eq('id',1).maybeSingle();
   if(r.error||!r.data)return;
@@ -202,7 +235,7 @@ export function initCollector62({db,$,getCards,load,form}){
  $('cmc62CsvList').onclick=()=>{if(activeList.count)downloadList('\uFEFF'+activeList.csv,'ciemmeci-lista-carte.csv','text/csv;charset=utf-8')};
 
  // — DASHBOARD PERSONALIZZABILE
- body('hub').innerHTML=`<p class="cmc62-info">Scegli quali indicatori mostrare: le preferenze sono salvate nel database e valide anche da altri dispositivi.</p><div class="cmc62-kpis" id="cmc62Widgets"></div><details><summary>Personalizza dashboard</summary><div id="cmc62WidgetChoices" class="cmc62-choices"></div><button type="button" id="cmc62SaveWidgets">Salva disposizione</button></details><div class="cmc62-shortcuts"><button data-cmc62-nav="cardlist">≡ Genera listino</button><button data-cmc62-nav="edit">+ Nuova carta</button><button data-cmc62-nav="orders">+ Nuovo ordine</button><button data-cmc62-nav="operations">⇄ Scambio</button><button data-cmc62-nav="lots">◫ Nuovo lotto</button></div><p role="status" id="cmc62HubStatus"></p>`;
+ body('hub').innerHTML=`<p class="cmc62-info">Scegli quali indicatori mostrare: le preferenze sono salvate nel database e valide anche da altri dispositivi.</p><div class="cmc62-split-grid" id="cmc62HubSplit" aria-label="Valori e spese separati delle giacenze"></div><div class="cmc62-kpis" id="cmc62Widgets"></div><details><summary>Personalizza gli altri indicatori</summary><div id="cmc62WidgetChoices" class="cmc62-choices"></div><button type="button" id="cmc62SaveWidgets">Salva disposizione</button></details><div class="cmc62-shortcuts"><button data-cmc62-nav="cardlist">≡ Genera listino</button><button data-cmc62-nav="edit">+ Nuova carta</button><button data-cmc62-nav="orders">+ Nuovo ordine</button><button data-cmc62-nav="operations">⇄ Scambio</button><button data-cmc62-nav="lots">◫ Nuovo lotto</button></div><p role="status" id="cmc62HubStatus"></p>`;
  for(const [k,v] of Object.entries(widgetLabels)){
   const label=document.createElement('label');label.innerHTML=`<input type="checkbox" value="${k}"> ${esc(v)}`;$('cmc62WidgetChoices').append(label)
  }
@@ -211,12 +244,13 @@ export function initCollector62({db,$,getCards,load,form}){
   const r=await db.from('cmc62_admin_preferences').select('visible_widgets').limit(1).maybeSingle();if(r.error)throw r.error;
   widgets=(Array.isArray(r.data?.visible_widgets)?r.data.visible_widgets:defaultWidgets).filter(x=>x in widgetLabels);
   $('cmc62WidgetChoices').querySelectorAll('input').forEach(x=>x.checked=widgets.includes(x.value));
-  const [sales,trade,orders,costs]=await Promise.all([query('cmc_sales'),query('cmc_trades'),query('cmc62_orders'),query('cmc_costs')]);
+  const [sales,trade,orders,costs,valuations,products]=await Promise.all([query('cmc_sales'),query('cmc_trades'),query('cmc62_orders'),query('cmc_costs'),query('cmc61_valuations'),query('cmc61_products')]);
   const sc=sales.filter(x=>!x.cancelled_at),tr=trade.filter(x=>!x.cancelled_at),active=orders.filter(x=>x.status!=='annullato'&&x.status!=='completato');
-  const lookup=new Map(costs.map(x=>[x.card_id,num(x.unit_cost)]));const all=getCards();
-  const commercial=all.filter(x=>x.status!=='Non in vendita'&&x.status!=='In arrivo'),personal=all.filter(x=>x.status==='Non in vendita');
-  const values={cards:all.length,stock:euro(commercial.reduce((s,x)=>s+num(x.quantity)*num(x.price),0)),private:euro(personal.reduce((s,x)=>s+num(x.quantity)*num(x.price),0)),incoming:all.filter(x=>x.status==='In arrivo').length,orders:active.length,sales:euro(sc.reduce((s,x)=>s+num(x.quantity)*num(x.unit_price),0)),trades:euro(tr.reduce((s,x)=>s+num(x.cash_in)-num(x.cash_out)-num(x.fees),0)),profit:euro(sc.filter(x=>x.unit_cost!==null).reduce((s,x)=>s+num(x.quantity)*(num(x.unit_price)-num(x.unit_cost))-num(x.fees),0)),cost:euro(commercial.reduce((s,x)=>s+num(x.quantity)*(lookup.get(x.id)||0),0))};
-  $('cmc62Widgets').innerHTML=widgets.map(k=>`<article><small>${esc(widgetLabels[k])}</small><strong>${esc(values[k])}</strong></article>`).join('');banner('cmc62HubStatus','Dashboard aggiornata. Gli ordini non generano incassi finché non registri la vendita.');
+  const all=getCards();
+  const split=splitCollectorAssets(all,costs,valuations,products);
+  $('cmc62HubSplit').innerHTML=renderFinanceSplit(split);
+  const values={cards:all.length,incoming:all.filter(x=>x.status==='In arrivo').length,orders:active.length,sales:euro(sc.reduce((s,x)=>s+num(x.quantity)*num(x.unit_price),0)),trades:euro(tr.reduce((s,x)=>s+num(x.cash_in)-num(x.cash_out)-num(x.fees),0)),profit:euro(sc.filter(x=>x.unit_cost!==null).reduce((s,x)=>s+num(x.quantity)*(num(x.unit_price)-num(x.unit_cost))-num(x.fees),0))};
+  $('cmc62Widgets').innerHTML=widgets.map(k=>`<article><small>${esc(widgetLabels[k])}</small><strong>${esc(values[k])}</strong></article>`).join('');banner('cmc62HubStatus','Valori inventario e collezione separati. Le spese rappresentano soltanto costi noti delle giacenze attuali.');
  }catch(e){banner('cmc62HubStatus','Dashboard: '+e.message,true)}}
  $('cmc62SaveWidgets').onclick=async()=>{const v=[...$('cmc62WidgetChoices').querySelectorAll('input:checked')].map(x=>x.value);const r=await db.rpc('cmc62_save_preferences',{p_widgets:v});if(r.error)banner('cmc62HubStatus',r.error.message,true);else{widgets=v;refreshHub();banner('cmc62HubStatus','Preferenze salvate.')}};
 
@@ -297,28 +331,28 @@ export function initCollector62({db,$,getCards,load,form}){
  }
 
  // — CONTABILITÀ: indici non sommati fra loro; nessun saldo bancario inventato.
- body('finance').innerHTML=`<p class="cmc62-info">Gli indicatori sotto non vanno sommati fra loro. Il costo delle giacenze è uno stato patrimoniale, i lotti sono acquisti storici; non rappresentano due costi aggiuntivi. Gli ordini sono esclusi dagli incassi per evitare duplicazioni con le vendite.</p><button type="button" id="cmc62RefreshFinance">Ricalcola</button><div class="cmc62-kpis" id="cmc62FinanceCards"></div><div id="cmc62FinanceExplain" class="cmc62-explain"></div><p id="cmc62FinanceStatus"></p>`;
+ body('finance').innerHTML=`<p class="cmc62-info">Gli indicatori sotto non vanno sommati fra loro. Il costo delle giacenze è uno stato patrimoniale, i lotti sono acquisti storici; non rappresentano due costi aggiuntivi. Gli ordini sono esclusi dagli incassi per evitare duplicazioni con le vendite.</p><button type="button" id="cmc62RefreshFinance">Ricalcola</button><div class="cmc62-split-grid" id="cmc62FinanceSplit" aria-label="Riepilogo separato di inventario e collezione privata"></div><h4>Altri movimenti economici</h4><div class="cmc62-kpis" id="cmc62FinanceCards"></div><div id="cmc62FinanceExplain" class="cmc62-explain"></div><p id="cmc62FinanceStatus"></p>`;
  $('cmc62RefreshFinance').onclick=refreshFinance;
  async function refreshFinance(){try{
   const [costs,sales,trades,lots,valuations,products,grades]=await Promise.all([query('cmc_costs'),query('cmc_sales','*',1000,'sold_at'),query('cmc_trades','*',1000),query('cmc61_lots'),query('cmc61_valuations'),query('cmc61_products'),query('cmc61_grading')]);
   const activeSales=sales.filter(x=>!x.cancelled_at),activeTrades=trades.filter(x=>!x.cancelled_at),activeLots=lots.filter(x=>!x.cancelled_at);
-  const costsBy=new Map(costs.map(x=>[x.card_id,num(x.unit_cost)])),marketBy=new Map(valuations.map(x=>[x.card_id,num(x.unit_value)]));
-  const commercial=getCards().filter(x=>x.status!=='Non in vendita'&&x.status!=='In arrivo'),personal=getCards().filter(x=>x.status==='Non in vendita'),incoming=getCards().filter(x=>x.status==='In arrivo');
+  const split=splitCollectorAssets(getCards(),costs,valuations,products);
+  const costsBy=new Map(costs.filter(x=>x.unit_cost!==null&&x.unit_cost!==undefined).map(x=>[x.card_id,num(x.unit_cost)]));
+  const marketBy=new Map(valuations.filter(x=>x.unit_value!==null&&x.unit_value!==undefined).map(x=>[x.card_id,num(x.unit_value)]));
+  const commercial=getCards().filter(x=>x.status!=='Non in vendita'&&x.status!=='In arrivo');
   const sum=(arr,key)=>arr.reduce((s,x)=>s+num(key(x)),0);
-  const stockCost=sum(commercial,x=>costsBy.has(x.id)?num(x.quantity)*costsBy.get(x.id):0)+sum(products.filter(x=>!x.personal&&x.unit_cost!==null),x=>num(x.quantity)*num(x.unit_cost));
-  const personalValue=sum(personal,x=>num(x.quantity)*num(marketBy.get(x.id)??x.price));
+  $('cmc62FinanceSplit').innerHTML=renderFinanceSplit(split);
   const saleGross=sum(activeSales,x=>num(x.quantity)*num(x.unit_price)),saleFees=sum(activeSales,x=>num(x.fees));
   const knownSales=activeSales.filter(x=>x.unit_cost!==null&&x.unit_cost!==undefined);
   const realizedMargin=sum(knownSales,x=>num(x.quantity)*(num(x.unit_price)-num(x.unit_cost))-num(x.fees));
   const cashin=sum(activeTrades,x=>x.cash_in),cashout=sum(activeTrades,x=>x.cash_out),tradeFees=sum(activeTrades,x=>x.fees);
   const lotCost=sum(activeLots,x=>x.total_cost);
   const realizedNet=saleGross-saleFees+cashin-cashout-tradeFees-lotCost;
-  const marketCommercial=sum(commercial,x=>num(x.quantity)*num(marketBy.get(x.id)??x.price));
   const estimatedGain=sum(commercial.filter(x=>costsBy.has(x.id)),x=>num(x.quantity)*(num(marketBy.get(x.id)??x.price)-costsBy.get(x.id)));
   const gradeExpenses=sum(grades.filter(x=>x.status!=='cancelled'),x=>num(x.grading_fee)+num(x.shipping_fee));
-  const arr=[['Costo noto giacenze commerciali',stockCost,'Costo attuale stock: NON aggiungere di nuovo il costo dei lotti.'],['Acquisti registrati in lotti',lotCost,'Solo lotti tracciati; esclusi quelli annullati.'],['Incassi vendite registrate',saleGross,'Esclusi gli ordini e gli scambi.'],['Spese vendite',saleFees,'Spese applicate alle vendite registrate.'],['Conguagli ricevuti',cashin,'Non equivalgono a profitto.'],['Conguagli pagati + spese',cashout+tradeFees,'Non sommarli nuovamente al costo delle carte ricevute.'],['Saldo flussi registrati',realizedNet,'Parziale: vendite e lotti tracciati, senza movimenti bancari pregressi.'],['Margine vendite con costo noto',realizedMargin,`${activeSales.length-knownSales.length} vendite senza costo noto; profitto parziale.`],['Valore stimato commerciale',marketCommercial,'Stima manuale, altrimenti prezzo di listino.'],['Valore collezione privata',personalValue,'Non genera incassi.'],['Potenziale su carte con costo noto',estimatedGain,'Differenza non realizzata tra stima/listino e costo di carico.'],['Spese grading annotate',gradeExpenses,'Informative; NON sommate due volte alle spese lotti.'],['Valore carte in arrivo',sum(incoming,x=>num(x.quantity)*num(x.price)),'Separato dal magazzino disponibile.']];
+  const arr=[['Acquisti registrati in lotti',lotCost,'Solo lotti tracciati; esclusi quelli annullati.'],['Incassi vendite registrate',saleGross,'Esclusi gli ordini e gli scambi.'],['Spese vendite',saleFees,'Spese applicate alle vendite registrate.'],['Conguagli ricevuti',cashin,'Non equivalgono a profitto.'],['Conguagli pagati + spese',cashout+tradeFees,'Non sommarli nuovamente al costo delle carte ricevute.'],['Saldo flussi registrati',realizedNet,'Parziale: vendite e lotti tracciati, senza movimenti bancari pregressi.'],['Margine vendite con costo noto',realizedMargin,`${activeSales.length-knownSales.length} vendite senza costo noto; profitto parziale.`],['Potenziale su carte con costo noto',estimatedGain,'Differenza non realizzata tra stima/listino e costo di carico.'],['Spese grading annotate',gradeExpenses,'Informative; NON sommate due volte alle spese lotti.'],['Valore carte in arrivo',split.incoming.value,'Separato dal magazzino e dalla collezione personale.']];
   $('cmc62FinanceCards').innerHTML=arr.map(([k,v,info])=>`<article title="${esc(info)}"><small>${esc(k)}</small><strong>${euro(v)}</strong><p>${esc(info)}</p></article>`).join('');
-  $('cmc62FinanceExplain').textContent='Il saldo flussi non è il saldo di cassa reale: mancano operazioni storiche, rimborsi non registrati e altri movimenti. Il margine vendite esclude le permute non valorizzate e gli ordini non convertiti in vendite. Nessun doppio conteggio intenzionale tra lotti e stock.';
+  $('cmc62FinanceExplain').textContent='Inventario e collezione privata sono separati per disponibilità: carte Non in vendita e sigillati personali solo nella collezione; carte In arrivo a parte. I valori sono stime da quotazione manuale o listino; le spese indicano il costo noto delle copie attualmente possedute, non la spesa storica totale. Eventuali copie senza costo registrato rendono il dato parziale. Lotti e conguagli NON si aggiungono di nuovo al costo delle giacenze. Il saldo flussi non rappresenta il saldo bancario reale.';
   banner('cmc62FinanceStatus','Contabilità ricalcolata. Operazioni annullate escluse.');
  }catch(e){banner('cmc62FinanceStatus',e.message,true)}}
 
