@@ -268,3 +268,14 @@ footer b { color:#e4c47d;letter-spacing:.12em }
 
 /* Classificazione unica Cardmarket */
 #cmCondFilter{min-width:160px}
+
+/* Ciemmeci Card 5.3 — valutazioni separate e scanner assistito */
+.cmc-grade-box{grid-column:1 / -1;padding:18px;border:1px solid rgba(210,172,99,.42);background:rgba(22,39,58,.65);border-radius:16px;margin:12px 0;color:inherit}
+.cmc-grade-box h4{margin:0 0 8px;font-size:1.04rem;color:#edce8f}
+.cmc-grade-box p{font-size:.92rem;line-height:1.48;margin:8px 0}
+.cmc-grade-box #cmcGradeStatus{font-weight:600}
+.cmc-grade-box #cmcGradeResult{border-left:3px solid #d5b778;padding:5px 12px;margin:10px 0}
+.cmc-grade-box #cmcGradeResult:empty{display:none}
+.cmc-grade-box button{margin:6px 6px 6px 0;padding:10px 14px;cursor:pointer}
+.cmc-grade-box .cmc-grade-apply{background:#d6b77c;color:#121c2e;border-color:#d6b77c;font-weight:700}
+.v4-kpis>div,.v5-extra-kpis>div,#finance .metrics>div{min-width:0;overflow-wrap:anywhere}
