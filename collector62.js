@@ -22,11 +22,72 @@ export async function initPublic62({db}){
   if(setting.show_personal===false){if(personal)personal.hidden=true;if(entry)entry.hidden=true;}
 }
 
+// Lista commerciale esportabile: dati esclusivamente dalle carte già caricate.
+// La funzione è pura, non salva dati né legge credenziali.
+export function createCardList(cards, opts={}) {
+ const scope=opts.scope||'available';
+ const query=String(opts.query||'').trim().toLocaleLowerCase('it-IT');
+ const sort=opts.sort||'name';
+ const clean=value=>String(value??'').trim();
+ const validGrades=new Set(['M','NM','EX','GD','LP','PL','PO']);
+ const ignoredVariants=/^(normale|normal|standard|regular|base|nessuna|nessuno|n\/a|-|)$/i;
+ const flagFor=language=>{
+  const key=clean(language).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  if(/^(it|ita|italian|italiano|italiana)$/.test(key))return '🇮🇹';
+  if(/^(en|eng|english|inglese)$/.test(key))return '🇬🇧';
+  if(/^(jp|jpn|ja|giapponese|japanese)$/.test(key))return '🇯🇵';
+  if(/^(fr|fra|francese|french)$/.test(key))return '🇫🇷';
+  if(/^(de|deu|tedesco|german)$/.test(key))return '🇩🇪';
+  if(/^(es|esp|spagnolo|spanish)$/.test(key))return '🇪🇸';
+  if(/^(ko|kor|coreano|korean)$/.test(key))return '🇰🇷';
+  if(/^(pt|por|portoghese|portuguese)$/.test(key))return '🇵🇹';
+  if(/^(zh|zho|cn|cinese|chinese|cinese semplificato|cinese tradizionale)$/.test(key))return '🇨🇳';
+  return clean(language)||'Lingua non indicata';
+ };
+ // I prezzi sono numeri provenienti dal database, non stringhe da reinterpretare.
+ const priceOf=value=>value!==null&&value!==undefined&&clean(value)!==''&&Number.isFinite(Number(value))&&Number(value)>=0?Number(value):null;
+ const priceLabel=value=>value===null?'Prezzo da definire':new Intl.NumberFormat('it-IT',{maximumFractionDigits:2,minimumFractionDigits:0}).format(value)+' €';
+ const collator=new Intl.Collator('it-IT',{sensitivity:'base',numeric:true});
+ let rows=(Array.isArray(cards)?cards:[]).filter(card=>{
+  if(!card||card.visible===false||card.status==='Non in vendita')return false;
+  const qty=Number(card.quantity)||0;
+  if(scope==='incoming')return card.status==='In arrivo';
+  if(scope==='reserved')return card.status==='Riservata'&&qty>0;
+  if(scope==='commercial')return ['Disponibile','Riservata','In arrivo'].includes(card.status)&&(qty>0||card.status==='In arrivo');
+  return card.status==='Disponibile'&&qty>0;
+ }).map(card=>{
+  const grade=clean(card.cardmarket_condition).toUpperCase();
+  const code=clean(card.card_number)||clean(card.set_name);
+  const variant=clean(card.variant);
+  return {
+   name:clean(card.name)||'Nome non specificato',
+   code:code||'Set non indicato',
+   condition:validGrades.has(grade)?grade:'Non valutata',
+   language:flagFor(card.language),
+   languageName:clean(card.language),
+   variant:ignoredVariants.test(variant)?'':variant,
+   price:priceOf(card.price),
+   created_at:card.created_at||''
+  };
+ });
+ if(query)rows=rows.filter(card=>[card.name,card.code,card.condition,card.languageName,card.variant].join(' ').toLocaleLowerCase('it-IT').includes(query));
+ rows.sort((a,b)=>{
+  if(sort==='priceAsc')return (a.price??Infinity)-(b.price??Infinity)||collator.compare(a.name,b.name);
+  if(sort==='priceDesc')return (b.price??-Infinity)-(a.price??-Infinity)||collator.compare(a.name,b.name);
+  if(sort==='newest')return (Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0);
+  return collator.compare(a.name,b.name)||collator.compare(a.code,b.code);
+ });
+ const text=rows.map(card=>`${card.name}(${card.code}), ${card.condition}, ${card.language}${card.variant?', '+card.variant:''}, ${priceLabel(card.price)}`).join('\n');
+ const csvSafe=value=>{let s=String(value??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+ const csv=[['Nome Pokémon','Codice / Set','Condizione Cardmarket','Lingua','Variante','Prezzo (€)'],...rows.map(card=>[card.name,card.code,card.condition,card.languageName,card.variant,card.price===null?'':card.price.toFixed(2).replace('.',',')])].map(row=>row.map(csvSafe).join(';')).join('\r\n');
+ return {text,csv,count:rows.length};
+}
+
 export function initCollector62({db,$,getCards,load,form}){
  const root=$('cmcAdminWorkspace'),manage=$('manage');if(!root||!manage||root.querySelector('[data-cmc62-view]'))return;
  const nav=root.querySelector('.cmc-side-nav'),main=root.querySelector('.cmc-content');
  if(!nav||!main)return;
- const sections=[['hub','Panoramica 6.2','◈'],['orders','Ordini e spedizioni','▣'],['history','Scheda storica carta','▤'],['ledger','Movimenti e annullamenti','↶'],['finance','Contabilità verificabile','€'],['design','Grafica e autonomia','⚙']];
+ const sections=[['hub','Panoramica 6.2','◈'],['cardlist','Genera lista carte','≡'],['orders','Ordini e spedizioni','▣'],['history','Scheda storica carta','▤'],['ledger','Movimenti e annullamenti','↶'],['finance','Contabilità verificabile','€'],['design','Grafica e autonomia','⚙']];
  const sep=document.createElement('p');sep.className='cmc-side-caption';sep.textContent='COLLECTOR OS 6.2';nav.append(sep);
  for(const [id,title,glyph] of sections){const b=document.createElement('button');b.type='button';b.dataset.cmc62=id;b.innerHTML=`<span>${glyph}</span> ${esc(title)}`;nav.append(b);
   const s=document.createElement('section');s.className='cmc62-view';s.hidden=true;s.dataset.cmc62View=id;s.id='cmc62View'+id;s.innerHTML=`<div class="cmc62-heading"><span>COLLECTOR OS · 6.2</span><h3>${esc(title)}</h3></div><div id="cmc62Body${id}" class="cmc62-body"></div>`;main.append(s)}
@@ -83,12 +144,69 @@ export function initCollector62({db,$,getCards,load,form}){
   if(!searchResults.children.length)searchResults.textContent='Nessun risultato';searchResults.hidden=false;
  }
 
+ // — LISTA CARTE: nessun database aggiuntivo; usa i dati già caricati in amministrazione.
+ body('cardlist').innerHTML=`
+  <p class="cmc62-info">Crea un elenco da inviare su WhatsApp o esportare. Ogni riga contiene <strong>Nome(Codice), condizione Cardmarket, bandiera della lingua, eventuale variante e prezzo</strong>. La collezione personale e le carte nascoste sono escluse.</p>
+  <div class="cmc62-list-controls">
+    <label>Quali carte?
+      <select id="cmc62ListScope">
+        <option value="available">Solo disponibili (predefinito)</option>
+        <option value="commercial">Commerciali, riservate e in arrivo</option>
+        <option value="reserved">Solo riservate</option>
+        <option value="incoming">Solo in arrivo</option>
+      </select>
+    </label>
+    <label>Cerca nome, espansione, lingua…
+      <input id="cmc62ListQuery" type="search" placeholder="Facoltativo" autocomplete="off">
+    </label>
+    <label>Ordina per
+      <select id="cmc62ListSort">
+        <option value="name">Nome A–Z</option>
+        <option value="newest">Ultime aggiunte</option>
+        <option value="priceAsc">Prezzo crescente</option>
+        <option value="priceDesc">Prezzo decrescente</option>
+      </select>
+    </label>
+  </div>
+  <div class="cmc62-list-actions">
+    <button id="cmc62MakeList" class="primary" type="button">Genera lista carte</button>
+    <button id="cmc62CopyList" type="button" disabled>Copia lista</button>
+    <button id="cmc62TxtList" type="button" disabled>Scarica TXT</button>
+    <button id="cmc62CsvList" type="button" disabled>Scarica CSV per Excel</button>
+  </div>
+  <p id="cmc62ListMessage" role="status" aria-live="polite">Scegli i filtri e premi Genera lista carte.</p>
+  <label class="cmc62-list-result-label" for="cmc62ListOutput">Lista generata</label>
+  <textarea id="cmc62ListOutput" rows="12" readonly placeholder="Qui apparirà la tua lista, una carta per riga."></textarea>
+  <p class="cmc62-list-footnote">Esempio: Charizard(BS 4), LP, 🇮🇹, 100 €. Il campo Codice appare tra parentesi; se manca, viene mostrato il set. Nessuna modifica ai dati. Le carte senza condizione Cardmarket saranno indicate come «Non valutata».</p>`;
+ let activeList={text:'',csv:'',count:0};
+ const listScope=$('cmc62ListScope'),listQuery=$('cmc62ListQuery'),listSort=$('cmc62ListSort'),listOut=$('cmc62ListOutput');
+ const listMessage=$('cmc62ListMessage');
+ const listButtons=['cmc62CopyList','cmc62TxtList','cmc62CsvList'];
+ function generateList(){
+  activeList=createCardList(getCards(),{scope:listScope.value,query:listQuery.value,sort:listSort.value});
+  listOut.value=activeList.text;
+  for(const id of listButtons)$(id).disabled=activeList.count===0;
+  listMessage.textContent=activeList.count?`Lista pronta: ${activeList.count} ${activeList.count===1?'carta':'carte'}. Puoi copiarla o scaricarla.`:'Nessuna carta corrisponde ai filtri scelti.';
+ }
+ $('cmc62MakeList').onclick=generateList;
+ listQuery.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();generateList()}});
+ function downloadList(content,file,type){const blob=new Blob([content],{type});const address=URL.createObjectURL(blob);const link=document.createElement('a');link.href=address;link.download=file;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(address),2000)}
+ $('cmc62CopyList').onclick=async()=>{
+  if(!activeList.count)return;
+  try {if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(activeList.text);
+   else{listOut.focus();listOut.select();if(!document.execCommand('copy'))throw Error('Copia non supportata');}}
+  catch(e){listMessage.textContent='Copia automatica non riuscita: seleziona il testo e premi Ctrl+C.';return;}
+  listMessage.textContent=`Copiate ${activeList.count} ${activeList.count===1?'carta':'carte'} negli appunti.`;
+ };
+ $('cmc62TxtList').onclick=()=>{if(activeList.count)downloadList(activeList.text+'\n','ciemmeci-lista-carte.txt','text/plain;charset=utf-8')};
+ $('cmc62CsvList').onclick=()=>{if(activeList.count)downloadList('\uFEFF'+activeList.csv,'ciemmeci-lista-carte.csv','text/csv;charset=utf-8')};
+
  // — DASHBOARD PERSONALIZZABILE
- body('hub').innerHTML=`<p class="cmc62-info">Scegli quali indicatori mostrare: le preferenze sono salvate nel database e valide anche da altri dispositivi.</p><div class="cmc62-kpis" id="cmc62Widgets"></div><details><summary>Personalizza dashboard</summary><div id="cmc62WidgetChoices" class="cmc62-choices"></div><button type="button" id="cmc62SaveWidgets">Salva disposizione</button></details><div class="cmc62-shortcuts"><button data-cmc62-nav="edit">+ Nuova carta</button><button data-cmc62-nav="orders">+ Nuovo ordine</button><button data-cmc62-nav="operations">⇄ Scambio</button><button data-cmc62-nav="lots">◫ Nuovo lotto</button></div><p role="status" id="cmc62HubStatus"></p>`;
+ body('hub').innerHTML=`<p class="cmc62-info">Scegli quali indicatori mostrare: le preferenze sono salvate nel database e valide anche da altri dispositivi.</p><div class="cmc62-kpis" id="cmc62Widgets"></div><details><summary>Personalizza dashboard</summary><div id="cmc62WidgetChoices" class="cmc62-choices"></div><button type="button" id="cmc62SaveWidgets">Salva disposizione</button></details><div class="cmc62-shortcuts"><button data-cmc62-nav="cardlist">≡ Genera listino</button><button data-cmc62-nav="edit">+ Nuova carta</button><button data-cmc62-nav="orders">+ Nuovo ordine</button><button data-cmc62-nav="operations">⇄ Scambio</button><button data-cmc62-nav="lots">◫ Nuovo lotto</button></div><p role="status" id="cmc62HubStatus"></p>`;
  for(const [k,v] of Object.entries(widgetLabels)){
   const label=document.createElement('label');label.innerHTML=`<input type="checkbox" value="${k}"> ${esc(v)}`;$('cmc62WidgetChoices').append(label)
  }
- body('hub').addEventListener('click',e=>{const b=e.target.closest('[data-cmc62-nav]');if(!b)return;const path=b.dataset.cmc62Nav;if(path==='orders')go('orders');else if(path==='edit'||path==='operations')root.querySelector(`[data-cmc-tab="${path}"]`)?.click();else root.querySelector(`[data-cmc61="${path}"]`)?.click()});
+ body('hub').addEventListener('click',e=>{const b=e.target.closest('[data-cmc62-nav]');if(!b)return;const path=b.dataset.cmc62Nav;if(path==='orders'||path==='cardlist')go(path);else if(path==='edit'||path==='operations')root.querySelector(`[data-cmc-tab="${path}"]`)?.click();else root.querySelector(`[data-cmc61="${path}"]`)?.click()});
  async function refreshHub(){try{
   const r=await db.from('cmc62_admin_preferences').select('visible_widgets').limit(1).maybeSingle();if(r.error)throw r.error;
   widgets=(Array.isArray(r.data?.visible_widgets)?r.data.visible_widgets:defaultWidgets).filter(x=>x in widgetLabels);
