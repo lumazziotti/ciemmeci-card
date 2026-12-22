@@ -57,6 +57,27 @@ export function initConditionScanner({db, $}) {
       const p=document.createElement('p');p.textContent=label+': '+values.slice(0,6).map(String).join('; ');
       result.append(p);
     }
+    // Identificazione facoltativa: testo suggerito, mai sovrascritto senza clic.
+    if (data.recognized && typeof data.recognized === 'object') {
+      const recognized = Object.entries({name:'Nome', set_name:'Set', card_number:'Codice', language:'Lingua'})
+        .filter(([key]) => typeof data.recognized[key] === 'string' && data.recognized[key].trim());
+      if(recognized.length){
+        const p=document.createElement('p');
+        p.textContent='Identificazione fotografica da verificare: '+recognized.map(([key,label])=>label+': '+data.recognized[key]).join(' · ');
+        result.append(p);
+        const apply=document.createElement('button');apply.type='button';
+        apply.textContent='Applica i dati identificati (da verificare)';
+        apply.onclick=()=>{
+          for(const [key] of recognized){const control=editor.elements.namedItem(key);if(!control)continue;
+            const value=String(data.recognized[key]).slice(0,140);
+            if(control.tagName==='SELECT' && ![...control.options].some(o=>o.value===value))continue;
+            control.value=value;control.dispatchEvent(new Event('change',{bubbles:true}));
+          }
+          setStatus('Dati proposti nel modulo: verifica sempre nome, set, codice e lingua prima di salvare.');
+        };
+        result.append(apply);
+      }
+    }
     if (data.grade && grades.includes(data.grade) && select) {
       const button=document.createElement('button');
       button.type='button';button.className='cmc-grade-apply';

@@ -1,13 +1,13 @@
 // Ciemmeci Card 5.0 — UI improvements and owner-only action reversal.
 export function initV5({db,$,getCards,openDetail,esc,money,load}){
- const WA='393496940260';
+ const WA=()=>window.CMC_SETTINGS?.whatsapp||'393496940260';
  const stock=c=>c.status==='Disponibile'&&Number(c.quantity)>0;
  let lastDetail='';
  const contact=(c,type)=>{
   const quantity=c.card_number?' · '+c.card_number:'';
   const head=`Ciao! Vorrei ${type==='trade'?'proporre uno scambio per':'fare un’offerta per'} ${c.name}${quantity} (${c.set_name||'Set non indicato'}).`;
   const suffix=type==='trade'?`\nCarta/e che propongo:\nConguaglio in entrata/uscita:\nCondizioni:`:`\nLa mia offerta è: € \nEventuali note:`;
-  window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(head+suffix),'_blank','noopener,noreferrer');
+  window.open('https://wa.me/'+encodeURIComponent(WA())+'?text='+encodeURIComponent(head+suffix),'_blank','noopener,noreferrer');
  };
  // A detail dialog is rebuilt by app.js; augment without altering its existing photo/zoom handlers.
  function enhanceDetail(){

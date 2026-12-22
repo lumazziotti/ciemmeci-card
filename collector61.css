@@ -1,0 +1,40 @@
+/* Collector OS 6.1 – nuove funzioni, isolate dal resto del sito */
+.cmc61-view{padding:0 0 32px}
+.cmc61-view[hidden]{display:none!important}
+.cmc61-head{padding:14px 0 21px;border-bottom:1px solid rgba(151,168,189,.22);margin-bottom:20px}
+.cmc61-head p{font-size:.7rem;letter-spacing:.14em;color:#d9b76a;font-weight:700;margin:0 0 5px}
+.cmc61-head h3{margin:0;font-size:clamp(1.3rem,2.4vw,2rem);line-height:1.2}
+.cmc61-body{display:grid;gap:14px;min-width:0}
+.cmc61-note{padding:10px 12px;border-left:3px solid #d5b879;background:rgba(127,147,171,.08);font-size:.88rem;line-height:1.55;border-radius:4px}
+.cmc61-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;border:1px solid rgba(133,155,185,.25);padding:16px;border-radius:13px;background:rgba(132,157,181,.055);align-items:end}
+.cmc61-form label{display:grid;gap:5px;font-size:.81rem;font-weight:600;min-width:0;line-height:1.25}
+.cmc61-form input:not([type=checkbox]),.cmc61-form select,.cmc61-form textarea{display:block;width:100%;min-width:0;box-sizing:border-box;padding:11px 12px;border-radius:8px;border:1px solid rgba(137,157,182,.42);background:var(--card,#13243b);color:var(--text,#f3f5f7);font:inherit}
+.cmc61-form button,.cmc61-body button{border-radius:8px;cursor:pointer;min-height:38px;max-width:100%;overflow-wrap:anywhere}
+.cmc61-body button:disabled{opacity:.5;cursor:wait}
+.cmc61-full{grid-column:1/-1}
+.cmc61-form label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px}
+.cmc61-line{display:grid;grid-template-columns:minmax(0,2fr) minmax(70px,.6fr) minmax(120px,1fr) 40px;gap:8px;align-items:end;border-bottom:1px solid rgba(138,162,183,.2);padding:7px 0}
+.cmc61-line label{font-size:.75rem}
+.cmc61-remove{background:rgba(185,59,59,.2);color:#eab6b6;border:1px solid rgba(201,86,86,.4)}
+.cmc61-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:7px 0}
+.cmc61-danger{background:rgba(175,45,45,.12)!important;border:1px solid #9a5c5c!important;color:inherit!important}
+.cmc61-entry{border:1px solid rgba(139,160,185,.22);border-radius:12px;padding:14px;display:grid;gap:7px;min-width:0}
+.cmc61-entry>strong{font-size:.95rem;overflow-wrap:anywhere}
+.cmc61-entry p,.cmc61-entry small{margin:0;font-size:.83rem;color:var(--muted,#bbc8d5);overflow-wrap:anywhere}
+.cmc61-entry progress{width:100%;height:9px;accent-color:#e1c183}
+.cmc61-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cmc61-metric{display:flex;flex-direction:column;justify-content:center;gap:6px;border:1px solid rgba(143,167,196,.24);padding:16px;border-radius:13px;background:linear-gradient(145deg,rgba(165,188,216,.10),rgba(9,24,44,.03))}
+.cmc61-metric small{color:var(--muted,#bfcbd9);line-height:1.4;font-size:.76rem}
+.cmc61-metric strong{font-size:clamp(1.1rem,1.8vw,1.5rem);color:var(--gold,#e5c27b);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.cmc61-metric span{font-size:.68rem;color:var(--muted,#bbc7d7)}
+.cmc61-journal{display:grid;grid-template-columns:160px 1fr;gap:12px;border-bottom:1px solid rgba(140,167,194,.15);padding:10px 0;font-size:.83rem}
+.cmc61-journal time{color:var(--muted,#a9bbc9);font-variant-numeric:tabular-nums}
+.cmc61-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.cmc61-toolbar input{min-height:40px;padding:10px;flex:1;min-width:170px}
+.cmc61-select-list{max-height:300px;overflow:auto;border:1px solid rgba(140,168,195,.23);border-radius:11px;padding:6px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+.cmc61-select-row{display:flex;align-items:center;gap:8px;font-size:.8rem;border-radius:7px;padding:8px;cursor:pointer}
+.cmc61-select-row:hover{background:rgba(173,190,205,.12)}
+.cmc61-select-row input{accent-color:#d6b979}
+.cmc61-error{color:#ef9292!important}
+@media (max-width:1000px){.cmc61-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:680px){.cmc61-form,.cmc61-metrics,.cmc61-select-list{grid-template-columns:1fr}.cmc61-line{grid-template-columns:1fr 1fr}.cmc61-line label:first-child{grid-column:1/-1}.cmc61-journal{grid-template-columns:1fr;gap:3px}.cmc61-form{padding:12px}}
