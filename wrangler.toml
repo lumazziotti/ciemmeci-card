@@ -1,0 +1,8 @@
+# Ciemmeci Card — Cloudflare Pages configuration
+# Match the existing project settings while explicitly binding Workers AI.
+name = "ciemmeci-card"
+pages_build_output_dir = "."
+compatibility_date = "2026-12-07"
+
+[ai]
+binding = "AI"
