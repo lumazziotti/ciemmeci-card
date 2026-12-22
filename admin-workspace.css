@@ -1,0 +1,90 @@
+/* Ciemmeci Card — Admin Workspace 6.0 (solo amministratore) */
+#admin:has(#cmcAdminWorkspace){max-width:1510px;margin-inline:auto;padding:clamp(12px,2vw,24px);background:#091728;border:1px solid #293d51;border-radius:20px}
+#admin:has(#cmcAdminWorkspace)>h2{display:none}
+#admin .cmc-workspace{display:grid;grid-template-columns:244px minmax(0,1fr);gap:clamp(16px,2vw,28px);align-items:start;min-width:0}
+#admin .cmc-side{position:sticky;top:82px;padding:20px 12px;border:1px solid #30445b;border-radius:18px;background:linear-gradient(180deg,#0f253a,#0a1a2c);min-height:640px;max-height:calc(100vh - 100px);overflow-y:auto}
+#admin .cmc-side-brand{display:flex;align-items:center;gap:12px;padding:7px 10px 24px;color:#f5f8fa}
+#admin .cmc-side-brand strong{display:block;font-size:13px;letter-spacing:.1em;line-height:1.5}
+#admin .cmc-side-brand small{display:block;color:#9daec2;font-size:10px;letter-spacing:.16em;margin-top:3px}
+#admin .cmc-side-symbol{display:grid;place-items:center;width:37px;height:37px;border:1px solid #d5b97670;border-radius:11px;color:#ebc77e;font-size:22px;flex-shrink:0}
+#admin .cmc-side-caption{color:#8ea4bc;font-size:10px;font-weight:800;letter-spacing:.16em;margin:19px 13px 10px}
+#admin .cmc-side-nav{display:flex;flex-direction:column;gap:3px}
+#admin .cmc-side-nav button{background:transparent!important;border:1px solid transparent;color:#c5d3e2;border-radius:9px;min-height:41px;display:flex;align-items:center;gap:10px;padding:10px 12px;font-size:12px;font-weight:600;text-align:left;width:100%;box-shadow:none}
+#admin .cmc-side-nav button span{font-size:20px;line-height:1;width:23px;text-align:center;color:#d1b472}
+#admin .cmc-side-nav button:hover,#admin .cmc-side-nav button:focus-visible{background:#193149!important;color:#fff;border-color:#51667a}
+#admin .cmc-side-nav button.is-current{background:#233b51!important;border:1px solid #bba06c;color:#fff}
+#admin .cmc-side-foot{margin:28px 13px 12px;font-size:11px;line-height:1.6;color:#8499af}
+#admin .cmc-content{min-width:0}
+#admin .cmc-content-header{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;padding:6px 0 24px;border-bottom:1px solid #31475b;margin-bottom:24px}
+#admin .cmc-content-header h2{color:#f3f5f8;line-height:1.12;font-size:clamp(26px,3vw,39px);margin:7px 0}
+#admin .cmc-content-header p{margin:0;color:#9fb3c7;font-size:13px}
+#admin .cmc-mini-eyebrow{font-size:10px;font-weight:800;letter-spacing:.2em;color:#e3c587}
+#admin .cmc-top-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#admin .cmc-top-actions button{white-space:nowrap;min-height:40px}
+#admin .cmc-view[hidden]{display:none!important}
+#admin .cmc-view{min-width:0;animation:cmc-fade-in .2s ease-out}
+@keyframes cmc-fade-in{from{opacity:.6;transform:translateY(4px)}to{opacity:1;transform:none}}
+#admin .cmc-view>h3{font-size:18px;color:#eed398;margin:22px 0 14px}
+#admin .cmc-welcome{display:flex;flex-direction:column;gap:6px;margin:6px 0 17px}
+#admin .cmc-welcome strong{font-size:23px;color:#fff}
+#admin .cmc-welcome span{color:#a7bacd;font-size:13px}
+#admin .cmc-quick-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(153px,1fr));gap:10px}
+#admin .cmc-quick-stats>div{display:flex;flex-direction:column;gap:8px;background:#152a3e;border:1px solid #3a526a;border-radius:13px;padding:16px;min-width:0}
+#admin .cmc-quick-stats small{color:#a8bed2;line-height:1.4;font-size:11px}
+#admin .cmc-quick-stats strong{color:#edd399;font-size:clamp(19px,2vw,26px);line-height:1.15;overflow-wrap:anywhere}
+#admin .cmc-quick-stats button{background:none;border:0;color:#edcf93;text-align:left;font-size:11px;padding:0;min-height:22px}
+#admin .cmc-shortcuts{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+#admin .cmc-shortcuts button{background:#19334b;color:#f3e5c1;border:1px solid #b5996077}
+#admin .cmc-helper{font-size:13px;line-height:1.7;color:#b1c2d5;margin:6px 0 20px}
+#admin .cmc-inventory-toolbar{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,210px) auto;gap:10px;align-items:center;margin:15px 0}
+#admin .cmc-inventory-toolbar input,#admin .cmc-inventory-toolbar select{width:100%;border-radius:11px;min-height:44px}
+#admin #cmcInventoryCount{font-size:12px;color:#a6bad0;white-space:nowrap}
+#admin #inventory{padding:10px 14px}
+#admin #inventory p{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:13px 4px;margin:0;font-size:13px;line-height:1.45}
+#admin #inventory p[hidden]{display:none!important}
+#admin #inventory p button{font-size:11px;padding:7px 10px;min-height:34px}
+#admin #editor{margin-top:20px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#admin #formTitle{font-size:22px;margin:18px 0 8px}
+#admin .cmc-op-group{border:1px solid #3c5269;background:#11263b;border-radius:13px;margin:12px 0;overflow:hidden}
+#admin .cmc-op-group>summary{cursor:pointer;padding:15px 18px;font-size:15px;font-weight:700;color:#e6d09b;list-style-position:inside;user-select:none}
+#admin .cmc-op-group[open]>summary{background:#20384e;border-bottom:1px solid #395169}
+#admin .cmc-op-inner{padding:10px 16px 18px;min-width:0}
+#admin .cmc-op-inner>h3:first-child{margin-top:5px}
+#admin #v4Panel{margin:0;padding:12px;background:none;border:none;box-shadow:none}
+#admin .cmc-tool-intro{padding:18px;border:1px solid #3a5064;background:#132a3e;border-radius:14px;margin-bottom:20px}
+#admin .cmc-tool-intro h3{margin:0 0 8px;font-size:19px;color:#f1d49a}
+#admin .cmc-tool-intro p{margin:0;line-height:1.6;color:#b6c8d8;font-size:13px}
+#admin .cmc-collector-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;padding:20px;background:#11273a;border:1px solid #40576b;border-radius:16px;margin-bottom:20px}
+#admin .cmc-collector-form label{display:flex;flex-direction:column;gap:7px;font-size:12px;color:#c2d2e0;min-width:0}
+#admin .cmc-collector-form label.cmc-wide{grid-column:1/-1}
+#admin .cmc-collector-form input,#admin .cmc-collector-form select,#admin .cmc-collector-form textarea{width:100%;min-height:43px;max-width:100%;box-sizing:border-box}
+#admin .cmc-collector-form textarea{min-height:94px}
+#admin .cmc-form-actions{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
+#admin .cmc-collection-filters{margin:12px 0;max-width:275px}
+#admin .cmc-collection-filters label{display:flex;flex-direction:column;gap:8px;font-size:12px;color:#b9c9d9}
+#admin .cmc-project-list{display:grid;gap:12px}
+#admin .cmc-project-item{padding:18px;border:1px solid #40546a;border-radius:13px;background:#112337;overflow-wrap:anywhere}
+#admin .cmc-project-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#admin .cmc-project-head strong{font-size:15px;color:#eef3f8}
+#admin .cmc-status{border:1px solid #ad8b5477;background:#59452a55;border-radius:99px;color:#e2c68d;padding:5px 10px;font-size:11px}
+#admin .cmc-project-meta{color:#acc0d3;font-size:12px;line-height:1.6;margin:11px 0}
+#admin .cmc-project-notes{color:#d0dfed;font-size:13px;white-space:pre-wrap}
+#admin .cmc-project-item progress{width:100%;height:9px;accent-color:#e4ba68;display:block;margin:10px 0 5px}
+#admin .cmc-project-item small{color:#acc1d4}
+#admin .cmc-card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+#admin .cmc-card-actions button,#admin .cmc-card-actions a{font-size:12px;padding:8px 11px;min-height:36px;border:1px solid #4a6378;color:#e8eef5;text-decoration:none;background:#223a50;border-radius:9px}
+#admin .cmc-card-actions .cmc-danger-btn{border-color:#a8515b;color:#ffc6c6;background:#4b222644}
+#admin .cmc-quality-list{display:grid;gap:8px}
+#admin .cmc-quality-row{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:12px 15px;border:1px solid #3f5368;background:#102338;border-radius:11px}
+#admin .cmc-quality-row>div{display:grid;gap:5px;min-width:0}
+#admin .cmc-quality-row strong{font-size:13px;overflow-wrap:anywhere}
+#admin .cmc-quality-row small{color:#b5c6d9;font-size:11px}
+#admin .cmc-success{color:#b5e3bc}
+#admin #cmcToolsSlot{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:15px;border:1px solid #3d5065;border-radius:13px}
+#admin #cmcToolsSlot #lookup{min-width:190px;flex:1}
+#admin #cmcToolsSlot #lookupResults,#admin #cmcToolsSlot #bulkStatus{width:100%}
+#admin #cmcExportSlot{margin:15px 0}
+@media(max-width:1120px){#admin .cmc-workspace{grid-template-columns:204px minmax(0,1fr)}#admin .cmc-collector-form,#admin #editor{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:850px){#admin .cmc-workspace{display:block}#admin .cmc-side{position:static;min-height:auto;max-height:none;padding:12px;margin-bottom:18px}#admin .cmc-side-brand{padding-bottom:8px}#admin .cmc-side-nav{display:flex;flex-direction:row;overflow-x:auto;gap:6px;padding:5px 0}#admin .cmc-side-nav button{white-space:nowrap;width:auto;flex:0 0 auto;padding:10px 12px}#admin .cmc-side-caption,#admin .cmc-side-foot{display:none}#admin .cmc-side-nav button span{width:auto}}
+@media(max-width:600px){#admin:has(#cmcAdminWorkspace){padding:11px}#admin .cmc-content-header{gap:12px;padding-bottom:15px}#admin .cmc-content-header h2{font-size:26px}#admin .cmc-top-actions{width:100%}#admin .cmc-quick-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#admin .cmc-quick-stats>div{padding:12px}#admin .cmc-quick-stats strong{font-size:18px}#admin .cmc-inventory-toolbar{grid-template-columns:1fr 1fr}#admin .cmc-inventory-toolbar input{grid-column:1/-1}#admin #cmcInventoryCount{text-align:right}#admin .cmc-collector-form{grid-template-columns:1fr;padding:12px}#admin #editor{grid-template-columns:1fr}#admin .cmc-quality-row{align-items:flex-start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){#admin .cmc-view{animation:none}}

@@ -1,4 +1,5 @@
 import {initConditionScanner} from './scanner.js';
+import {initAdminWorkspace} from './admin-workspace.js';
 import {initV5} from './v5.js';
 import {filterV4} from './v4.js';
 import {matches} from './vintage.js';
@@ -46,3 +47,4 @@ const extra=upgrade({db,$,getCards:()=>cards,render,show,detail,load,form,money,
 await session((await db.auth.getSession()).data.session);const deep=new URL(location.href).searchParams.get('card');if(deep&&cards.some(c=>c.id===deep&&c.visible)){show('catalog');detail(deep)}
 
 initV5({db,$,getCards:()=>cards,openDetail:detail,esc,money,load});
+initAdminWorkspace({db,$,getCards:()=>cards,load,form,money,esc});
