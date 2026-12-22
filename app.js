@@ -1,3 +1,4 @@
+import {initPublic62,initCollector62} from './collector62.js';
 import {initPublic61,initCollector61} from './collector61.js';
 import {initConditionScanner} from './scanner.js';
 import {initAdminWorkspace} from './admin-workspace.js';
@@ -50,4 +51,6 @@ await session((await db.auth.getSession()).data.session);const deep=new URL(loca
 initV5({db,$,getCards:()=>cards,openDetail:detail,esc,money,load});
 initAdminWorkspace({db,$,getCards:()=>cards,load,form,money,esc});
 initCollector61({db,$,getCards:()=>cards,load});
+initCollector62({db,$,getCards:()=>cards,load,form});
 initPublic61({db}).catch(console.warn);
+initPublic62({db}).catch(console.warn);
